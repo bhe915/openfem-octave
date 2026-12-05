@@ -1,5 +1,3 @@
-#pragma once
-
 /* f2c.h  --  Standard Fortran to C header file */
 /**  barf  [ba:rf]  2.  "He suggested using FORTRAN, and everybody barfed."
 	- From The Shogakukan DICTIONARY OF NEW ENGLISH (Second edition) */
@@ -30,8 +28,16 @@ typedef char *address;
 typedef short int shortint;
 typedef float real;
 typedef double doublereal;
-typedef struct { real r, i; } complex;
-typedef struct { doublereal r, i; } doublecomplex;
+/**
+ * GV: conflict with typedef in $MATLABROOT/extern/include/blas.h
+ *     choice to use equialent typedef from blas
+ *     and tell COMPLEX_TYPES have been defined
+ *typedef struct { real r, i; } complex;
+ *typedef struct { doublereal r, i; } doublecomplex;
+ **/
+typedef struct{float r,i;} complex;
+typedef struct{double r,i;} doublecomplex;
+#define COMPLEX_TYPES
 typedef long int logical;
 typedef short int shortlogical;
 typedef char logical1;

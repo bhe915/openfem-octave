@@ -13,7 +13,9 @@ extern char* pre_cvs();
 #include "of_mk_pre.h"
 
 #ifdef MatlabVER /* matlab compile */
+#ifndef OCTAVE_MEX_FILE
 #include "matrix.h"
+#endif
 #include "of_def.h"
 #include "of_EltConst.h"
 #include "hyper.h"
@@ -31,7 +33,7 @@ void mexFunction (int nlhs, mxArray *plhs[],
 /*-----------------------------------------------------------------------*/
 {
   double *out, *out1, *out2;
-  char CAM[15], ierr[100]={'\0'};
+  char CAM[64], ierr[100]={'\0'};
   int i1, typ;
 
   /*-----------------------------------------------------------------------*/
@@ -45,8 +47,8 @@ void mexFunction (int nlhs, mxArray *plhs[],
     }
 
   i1 = (int)mxGetNumberOfElements(prhs[0]);
-  mxGetString(prhs[0],CAM,15);
-  /* CAM = mxCalloc(i1+1,sizeof(char)); mxGetString(prhs[0],CAM,i1+1);*/
+  mxGetString(prhs[0],CAM,63);
+  /* mxGetString(prhs[0], CAM, 63);*/
 
   if ((nrhs==1) && (!strcmp("cvs",CAM))) {
     mwSize    dims[2];
@@ -327,7 +329,7 @@ else if (!strcmp(CAM,"setomppro"))  {
   mexErrMsgTxt("of_mk was compiled without OFOMP");
 #endif
 }
- else if (!strcmp(CAM,"matrixintegrat"))  {
+ else if (!strncmp(CAM,"matrixintegrat",14))  {
 
         /*  k=zeros(8); of_mk('matrixintegration',rules,r1,constit,k); */
         mxArray     *field,  *mEC;
@@ -419,7 +421,9 @@ else if (!strcmp(CAM,"setomppro"))  {
 
      pointg   = (int*)mxGetData(prhs[4]);
      /* always use first col. for matrix allocation */
-     EC.integ   = (int*)mxGetData(prhs[5]);Mk=EC.integ[2]+GF.Ncondense; 
+     double *constit_base = mxGetPr(prhs[6]);
+     int *integ_base = (int*)mxGetData(prhs[5]);
+     EC.integ   = integ_base;Mk=EC.integ[2]+GF.Ncondense; 
      EC.integ+=pointg[5]; if (Mk==0) mexErrMsgTxt("Mk cannot be 0");
      field = mxGetField(mEC,0,"ke"); if (field!=NULL) { EC.ke=mxGetPr(field); } 
 	 field = mxGetField(mEC,0,"me");    
@@ -463,7 +467,7 @@ else if (!strcmp(CAM,"setomppro"))  {
 		if (rrule!=NULL && StrategyType==0) StrategyType=1; /* rhs given */
        }
    if (field!=NULL) { /* a material field is defined */
-     mxGetString(field,CAM,15);
+     mxGetString(field, CAM, 63);
      if (!strcmp("Elastic3DNL",CAM)) { /* geometric non linear elastic 3D */
        if (pointg[4]!=5) { StrategyType=1; /* lin_multi */
         if (Nterms==0) jEl0=Nelt; /* empty rule skip */
@@ -515,7 +519,7 @@ else if (!strcmp(CAM,"setomppro"))  {
        field=mxGetField(prhs[7],0,"Y"); 
        if (field==NULL) mexErrMsgTxt(" missing gstate.Y field");
        EC.gstate=mxGetPr(field);GSize[5]=(int)mxGetM(field); 
-   } else { EC.gstate=mxGetPr(prhs[7]);GSize[5]=(int)mxGetM(prhs[7]); }
+   } else { GSize[5]=(int)mxGetM(prhs[7]); EC.gstate=(GSize[5]>0)?mxGetPr(prhs[7]):NULL; }
    
    Nnode=GSize[0];
    GSize[6]=(int)mxGetM(prhs[6]); Nw=GSize[2];
@@ -562,9 +566,9 @@ for (jElt=jEl0;jElt<Nelt;jElt++) { /* loop on elements to assemble */
   if (GF.NBe!=0) {mxArray* f2;
     f2=mxGetField(mEC,0,"Be");if (f2!=NULL) ECe.Be=mxGetPr(f2); 
   }  else ECe.Be=NULL;
-  ECe.integ   = (int*)mxGetData(prhs[5])+point[5];
-  if (GF.CTable!=NULL) { memcpy(ECe.constit,mxGetPr(prhs[6])+point[6] , GSize[6] * sizeof( double ) );
-  } else { ECe.constit = mxGetPr(prhs[6])+point[6];}
+  ECe.integ   = integ_base+point[5];
+  if (GF.CTable!=NULL) { memcpy(ECe.constit,constit_base+point[6] , GSize[6] * sizeof( double ) );
+  } else { ECe.constit = constit_base+point[6];}
 
    if (ECe.defE!=NULL) { /* element deformation */
       for (j2=0;j2<Ndef;j2++) { for (j1=0;j1<Ndof;j1++) { 
@@ -602,6 +606,9 @@ if (constitE!=NULL) ofFree(constitE);
 } else { /* strategy type !=5 */
 
 
+ int *pointers_base = (int*)mxGetData(prhs[4]);
+ int pointers_m = (int)mxGetM(prhs[4]);
+ int pointers_4 = pointers_base[4];
 #pragma omp parallel /* #pragma omp parallel */
 { /* omp parallel */
   /* ECe=threadAlloc(GF,ECe,ThreadiPos,GSize); */
@@ -635,20 +642,22 @@ for (jElt=jEl0;jElt<Nelt;jElt++) { /* loop on elements to assemble */
    if (jElt>mxGetM(prhs[4])) mexErrMsgTxt("jElt>nElt");
  #endif
 
-  int* point;
-     CurDofPos=DofPos+jElt*DofPerElt;
-     point   = (int*)mxGetData(prhs[4])+jElt*mxGetM(prhs[4]);/*pointers(:,jElt)*/
-     if ((point[2]==-1&&point[4]!=2)||point[2]==-2) continue; /* -1 only mass, -2 deactivated*/
-     point[4]= *((int*)mxGetData(prhs[4])+4);
-     ECp[0].constit0=mxGetPr(prhs[6])+point[6];
-     ECp[0].integ   = (int*)mxGetData(prhs[5])+point[5];
-	 if (GF.CTable!=NULL) { memcpy(ECp[0].constit,mxGetPr(prhs[6])+point[6] , GSize[6] * sizeof( double ) );
-	 } else { ECp[0].constit = mxGetPr(prhs[6])+point[6];}
+  int point_loc[32];
+      int *point = point_loc;
+      int kp;
+      CurDofPos=DofPos+jElt*DofPerElt;
+      for (kp=0; kp<pointers_m && kp<32; kp++) point_loc[kp] = pointers_base[jElt*pointers_m + kp];
+      if ((point[2]==-1&&point[4]!=2)||point[2]==-2) continue; /* -1 only mass, -2 deactivated*/
+      point[4] = pointers_4;
+     ECp[0].constit0=constit_base+point[6];
+     ECp[0].integ   = integ_base+point[5];
+	 if (GF.CTable!=NULL) { memcpy(ECp[0].constit,constit_base+point[6] , GSize[6] * sizeof( double ) );
+	 } else { ECp[0].constit = constit_base+point[6];}
 
   /* mexPrintf("num%i/%i pos %p\n",omp_get_thread_num(),MaxThread0,nodeEe); */
    if (ECp[0].defE!=NULL) { /* element deformation */
       for (j2=0;j2<Ndef;j2++) { for (j1=0;j1<Ndof;j1++) { 
-	   ECp[0].defE[j1+Ndof*j2]=GF.def[CurDofPos[j1]+Mdef*j2];
+	   ECp[0].defE[j1+Ndof*j2]=(CurDofPos[j1]<0||GF.def==NULL)?0.0:GF.def[CurDofPos[j1]+Mdef*j2];
 	 }}
    } 
    for (j2=0;j2<Mk*Mk;j2++) ECp[0].ke[j2]=0.;
@@ -756,11 +765,15 @@ for (jElt=jEl0;jElt<Nelt;jElt++) { /* loop on elements to assemble */
        }} 
 	   free(ke_tmp);
      }
-    AssembleMatVec(ECp,GF,opt,StrategyType,Mk,CurDofPos,o_ir,o_jc,o_pr,
-             elmap,DofPerElt,Mdef,Ndef,Ener,cEGI,jElt,Mener);
+    #pragma omp critical(asm_mat)
+      {
+        AssembleMatVec(ECp,GF,opt,StrategyType,Mk,CurDofPos,o_ir,o_jc,o_pr,
+               elmap,DofPerElt,Mdef,Ndef,Ener,cEGI,jElt,Mener);
+      }
 
 } /* end of jElt loop on elements - - - - - - - - - - - - - - - - -*/ 
-  if (ECp[0].ke[0]!=100e100) memcpy(GF.ke,ECp[0].ke,ThreadiPos[5]*sizeof(double)); /* must be on a used thread */
+  #pragma omp critical(gf_ke)
+   { if (ECp[0].ke[0]!=100e100) memcpy(GF.ke,ECp[0].ke,ThreadiPos[5]*sizeof(double)); } /* must be on a used thread */
   ofFree(ECv);
 } /* end parallel region  last private gives ECe */
 } /* strategy type */
@@ -865,7 +878,7 @@ EC.defE=NULL;
    /* first try at non linear stress evaluation - - - - - - - - - - - - - - -*/ 
         field = mxGetField(mEC,0,"material");
         if (field!=NULL) {
-         mxGetString(field,CAM,15); 
+         mxGetString(field, CAM, 63); 
          if (!strcmp("Elastic3DNL",CAM)) { /* geometric non linear elastic 3D */
 	       int jElt=0; /* single element call for now */
 		   plhs[0] = mxCreateDoubleMatrix(6*Nwe,mxGetN(prhs[6]),mxREAL); 
@@ -975,7 +988,7 @@ of_mk('k<-k+a*x*y',k,x,x,1,int32([0 0 0 size(k,1)  3 3 1 1]));k
   mexErrMsgTxt("not reimplemented missing EC");
  /* Mecha3DInteg(mxGetPr(prhs[1]),mxGetPr(prhs[2]),mxGetPr(prhs[3]),
               mxGetPr(prhs[4]),
-              mxGetPr(prhs[5]),mxGetPr(prhs[6]),mxGetPr(prhs[7]),
+              mxGetPr(prhs[5]),constit_base,mxGetPr(prhs[7]),
               mxGetPr(prhs[8]),
               opt[0],opt[1],opt[2],opt[3]);*/
 
@@ -1017,7 +1030,7 @@ size(find(k-k1))
       vir = mxGetIr( prhs[3] ); vjc = mxGetJc( prhs[3] ); 
     }    
  
-    if (nrhs<5) {elmap=NULL;} else {elmap = (int*)mxGetData( prhs[4] );}
+    if (nrhs<5 || mxIsEmpty(prhs[4])) {elmap=NULL;} else {elmap = (int*)mxGetData( prhs[4] );}
     AssembleSparse(ir,jc,pr,opt[0],opt[1],opt[2],opt+3,elmap,
 		    vir,vjc,mxGetPr(prhs[3]));
 
@@ -1119,11 +1132,8 @@ size(find(k-k1))
 
     val = mxGetPr(out);
     for (ii = 0; ii < nnz; ii++) { val[ii] = 1.0; }
-    aux = mxGetIr( out ); if (aux) mxFree( aux );
-    mxSetIr(out,icol);
-
-    aux = mxGetJc( out ); if (aux) mxFree( aux );
-    mxSetJc(out,jc);
+    if (nnz > 0 && icol != NULL) memcpy(mxGetIr(out), icol, nnz * sizeof(mwIndex));
+    if (jc != NULL) memcpy(mxGetJc(out), jc, (nNod + 1) * sizeof(mwIndex));
 
     plhs[0] = out;
 
@@ -1155,13 +1165,8 @@ size(find(k-k1))
     for (ii = 0; ii < dnnz; ii++) {
       val[ii] = 1.0;
     }
-    aux = mxGetIr( out );
-    if (aux) mxFree( aux );
-    mxSetIr( out, dicol );
-
-    aux = mxGetJc( out );
-    if (aux) mxFree( aux );
-    mxSetJc( out, dprow );
+    if (dnnz > 0 && dicol != NULL) memcpy(mxGetIr(out), dicol, dnnz * sizeof(mwIndex));
+    if (dprow != NULL) memcpy(mxGetJc(out), dprow, (nEq + 1) * sizeof(mwIndex));
 
     plhs[0] = out;
 } else if (!strcmp(CAM,"pecgetcall"))  {

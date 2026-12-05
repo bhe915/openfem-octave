@@ -13,7 +13,9 @@
 /* #include "../mex/of_def.h" */
 #ifdef MatlabVER
 
+#ifndef OCTAVE_MEX_FILE
 #include  "matrix.h"
+#endif
 #include "pmat.c"
 void SetPrToNull(mxArray *prhs)
 {  mxSetPr(prhs,NULL); }

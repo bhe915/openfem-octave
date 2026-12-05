@@ -5,7 +5,9 @@
 #endif
 #include "mex.h"
 #include "math.h"
+#ifndef OCTAVE_MEX_FILE
 #include "matrix.h"
+#endif
 #include "of_def.h"
 #define mwSize int
 #define mwIndex int

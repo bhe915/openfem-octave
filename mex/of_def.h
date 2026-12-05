@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 
 /* Etienne Balmes                                                     */
 /*  $Revision: 1.29 $  $Date: 2017/05/09 10:55:00 $                    */
@@ -8,7 +9,7 @@
 #define int32 int
 #endif
 #ifndef OF_SMALL
-#if MatlabVER<73  /* I don't know why mwSize is not defined yet */
+#if !defined(OCTAVE_MEX_FILE) && MatlabVER<73  /* I don't know why mwSize is not defined yet */
 #ifndef mwSize
 #define mwSize int
 #endif
@@ -18,7 +19,7 @@
 #endif
 
 
-#if defined(OSTYPEmexhp7)||defined(OSTYPEmexrs6)||defined(OSTYPEmexglx)||defined(OSTYPEmexmac)||defined(OSTYPEmexmaci)||defined(OSTYPEmexmaci64)||defined(OSTYPEmexsol)||defined(OSTYPEmexa64)
+#if defined(OSTYPEmexhp7)||defined(OSTYPEmexrs6)||defined(OSTYPEmexglx)||defined(OSTYPEmexmac)||defined(OSTYPEmexmaci)||defined(OSTYPEmexmaci64)||defined(OSTYPEmexsol)||defined(OSTYPEmexa64)||defined(OSTYPEmex)
 
 #define of_dger   dger_
 #define of_dgeev  dgeev_
@@ -63,12 +64,14 @@
 #endif
 
 
-#if MatlabVER>=78  /* I don't know why mwSize is not defined yet */
+#if defined(OCTAVE_MEX_FILE) || MatlabVER>=78  /* I don't know why mwSize is not defined yet */
  #ifndef MKL
 #if defined(OSTYPEmexw64)
  #include "crtdefs.h" 
 #endif
+ #ifndef OCTAVE_MEX_FILE
  #include "blas.h"
+ #endif
  #endif
  #ifndef of_ptrdiff
  #define of_ptrdiff ptrdiff_t

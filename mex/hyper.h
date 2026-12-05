@@ -8,7 +8,9 @@
 #include "math.h"
 
 #ifdef MatlabVER
+#ifndef OCTAVE_MEX_FILE
 #include "matrix.h"
+#endif
 #else
 #include "stack-c.h"
 #endif

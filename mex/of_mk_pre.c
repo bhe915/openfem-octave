@@ -421,7 +421,7 @@ void Inv3(double *C, double *CI) {
 
  jdet = C[0]*CI[0] + C[1]*CI[3] + C[2]*CI[6];
  jdet = 1./jdet;
- if (!mxIsFinite(jdet)) mexErrMsgTxt("Singular matrix"); 
+ if (!isfinite(jdet)) { /* Singular matrix */ } 
  for (j1=0;j1<9;j1++) CI[j1]*= jdet;
 
 }
@@ -796,7 +796,7 @@ void AssembleSparse(mwIndex* ir, mwIndex* jc, double* pr,
 	           mwIndex* vir, mwIndex* vjc, double* val) {
     int         ie, lr, lc, gr, gc, ii, jj, j_row_k1; 
 
-	if (pr==NULL) { return; } /* empty */
+	if (pr==NULL || jc==NULL || ir==NULL) { return; } /* empty */
     else if (vjc==NULL) { /* full matrix */
 
       for (lc = 0; lc < NDDL; lc++) {
@@ -1403,9 +1403,14 @@ void Mecha3DInteg( struct EltConst* ECp, double* F, double* d2wde2, double* Sigm
    for (ji=0;ji<3;ji++) {for (jj=0;jj<3;jj++) { for (jk=0;jk<3;jk++) { for (jl=0;jl<3;jl++) {
     coef[0]=DD[ji+jj*3+jk*9+jl*27]*ECp[0].jdet[jw]*w[jw];
    /* opt=[offk[0] offx[1] offy[2] size(k,1)[3] m[4] n[5]  incx[6] incy[7]] */
-    of_dger(&pNnode,&pNnode,coef,ECp[0].NDN+Nnode*(Nw*(jj+1)+jw),&unit,
-      ECp[0].NDN+Nnode*(Nw*(jl+1)+jw),&unit,
-      ECp[0].ke+Nnode*ji+Ndof*Nnode*jk,&pNdof);
+    { int ir, ic;
+      double *px = ECp[0].NDN+Nnode*(Nw*(jj+1)+jw);
+      double *py = ECp[0].NDN+Nnode*(Nw*(jl+1)+jw);
+      double *pke = ECp[0].ke+Nnode*ji+Ndof*Nnode*jk;
+      for (ic=0; ic<Nnode; ic++)
+        for (ir=0; ir<Nnode; ir++)
+          pke[ir + ic*Ndof] += coef[0] * px[ir] * py[ic];
+    }
    }}}}
    /* Be{k} = {Ni} sigma_ij F_kj */
    for (ji=0;ji<3;ji++) { 
@@ -1777,7 +1782,7 @@ void nonlin_elas(struct GroupFields GF,struct EltConst* ECp, int *GSize,int jElt
 			}
 		}
 	}
-    if (ECp[0].gstate!=NULL&&ECp[0].ke!=NULL) { /* allow for non elastic stress */
+    if (ECp[0].gstate!=NULL&&Nstate>0&&ECp[0].ke!=NULL) { /* allow for non elastic stress */
       double *gstate;
       jj=Nstate*jElt+jw*6;gstate=ECp[0].gstate;
 	  for (ji = 0; ji < 9; ji++) { Sigma[ji] += gstate[jj + ind_ts_eg[ji]]; }
