@@ -15,3 +15,10 @@ help
 
 */.cvsignore
 test/*.nopo
+
+# GNU Octave MEX build artifacts
+*.o
+*.mex
+*.mexa64
+src/*.c
+mex/of_mk_subs.c
