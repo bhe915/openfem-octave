@@ -580,7 +580,7 @@ case 'Elastic3DNL'
        d2wde2=of_mk('translam',d2wde2LL,bas);% go to G since G gradient 
        
        % grad_l = toGL2(bas)'*grad
-       DDG=LdDD(F_ij,d2wde2,Sigma);DDG(abs(DDG)<1e-3)=0 %Sigma GG used here
+       DDG=LdDD(F_ij,d2wde2,Sigma);DDG(abs(DDG)<1e-3)=0; %Sigma GG used here
        % This is computed in mkl_utils
        DDLa=LdDD(F_iLjL,d2wde2LL,SigmaLL);DDLa(abs(DDLa)<1e-3)=0 %Sigma LL used here
        %dGL=toGL4(toGL2(cLG')');reshape(dGL*DDLa(:),9,9)-DDG
@@ -612,7 +612,7 @@ case 'Elastic3DNL'
   else
     e_ij=(F_ij'*F_ij-eye(3))/2; 
     Sigma=d2wde2(ind_ts_eg,ind_ts_eg)*e_ij(:); % G
-       DDG=LdDD(F_ij,d2wde2,Sigma); DDG(abs(DDG)<1e-3)=0
+       DDG=LdDD(F_ij,d2wde2,Sigma); DDG(abs(DDG)<1e-3)=0;
   end
   if  ~isempty(at); % add thermal stress      
     r1=EltConst.NDN(:,jW+1)'*EltConst.nodeE(:,5)-T0; % dT
@@ -1904,7 +1904,7 @@ else;nodeE=node(NodePos(:,jElt),[5:7 1]);
 end
 nodeEt=[];
 if isfield(InfoAtNode,'data') % fields at nodes
-  nodeE=[nodeE InfoAtNode.data(:,InfoAtNode.NodePos(:,jElt))']; 
+  r_inf=InfoAtNode.data(:,InfoAtNode.NodePos(:,jElt)); if size(r_inf,1)~=size(nodeE,1); r_inf=r_inf'; end; nodeE=[nodeE r_inf]; 
   if nargout==1;return;
   elseif jElt>1;nodeEt=LastNodeEt;
   elseif isfield(EC,'nodeEt') 

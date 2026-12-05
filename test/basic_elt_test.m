@@ -158,13 +158,13 @@ for j1=1:size(list,1);
      end
      if ~isempty(stu); out{end,4}=stu;end
    elseif comstr(Cam,'eig') % - - - - - - - - - - - - - - - - - - - - - -
-     k=[];
+     k=[]; def=[];
      st=sprintf('[model,def]=%s(''test%s%s'');',list{j1,[1 2]},flag); 
-     eval_disp(st,Cam);[eltid,model.Elt]=feutil('eltidfix;',model.Elt);
+     eval_disp(st,Cam); if isempty(def) || ~isstruct(def); out(end+1,1:4)={st,[],[],stu}; continue; end; [eltid,model.Elt]=feutil('eltidfix;',model.Elt);
      r1=fe_stress('enerk',model,def);
      r1=fe_stress('stress',model,def);
-     out(end+1,1:3)={st,def,def.data(1:5)'};
-     if ~RO.Silent; fprintf('\n[%s]\n',sprintf('%16.16g ',def.data(1:5)'));end
+     out(end+1,1:3)={st,def,def.data(1:min(5,end))'};
+     if ~RO.Silent; fprintf('\n[%s]\n',sprintf('%16.16g ',def.data(1:min(5,end))'));end
      try; i4=strmatch(out{end,1},Eig_ref(:,1));
           r1=Eig_ref{i4,2}(:)'; 
           if ischar(r1);sdtw('No ref %s',Eig_ref{i4,1});

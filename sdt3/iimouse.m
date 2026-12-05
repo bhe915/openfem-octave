@@ -74,7 +74,7 @@ pf=get(gcf,'currentpoint');pa=get(gca,'currentpoint');
 i1=get(gcf,'position');
 
 rbbox([pf 0 0],pf); drawnow
-pf=[pf;get(gcf,'currentpoint')];pa=[pa;get(gca,'currentpoint')];
+pf=[reshape(pf,1,[]);reshape(get(gcf,'currentpoint'),1,[])];pa=[pa;get(gca,'currentpoint')];
 set(gcf,'units','inches');
 i1=[[1;2.54;72]*get(gcf,'position');0 0 1 1;i1];i1=i1([1 2 4 3 5],:);
 set(gcf,'units',ab); pf = pf./i1([5 5],[3 4]);

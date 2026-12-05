@@ -1173,7 +1173,7 @@ elseif comstr(Cam,'default'); [CAM,Cam]=comstr(CAM,8);
   end
   i1=unique(r1); i1(~i1)=[];
   plil=fe_mat(sprintf('get%s',RunOpt.typ),model);  
-  if isempty(plil); plil=double.empty(0,2); end
+  if isempty(plil); plil=zeros(0,2); end
   if size(plil,2)<2;plil=[];else;plil(plil(:,2)==0,:)=[];end
   
   if ~isempty(plil); i1=setdiff(i1,plil(:,1));end

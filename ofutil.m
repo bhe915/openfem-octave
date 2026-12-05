@@ -181,7 +181,7 @@ if isunix % This is for compilation on unix systems
 
 % On UNIX one is not supposed to need linking to BLASLIB
  st2=sprintf(' %s ',st2{:});
- st=sprintf('mex  %s %s %s %s %s\n!mv of_mk.%s %s',RunOpt.MexSwitch,st2, ...
+ st=sprintf('mex  %s %s %s %s %s; movefile(''of_mk.%s'',''%s'');',RunOpt.MexSwitch,st2, ...
   fullfile(SrcWd,'of_mk_subs.c'),otherfiles,sprintf('%s ',objectfiles2{:}),mexext,pw0);
 
     cd(fullfile(Hom,'mex'));
@@ -284,7 +284,7 @@ cd(pw0)
 %% ---------------------------------------------------------------
 elseif comstR(Cam,'sp_util')
 
-[RunOpt,CAM,Cam]=VerSwitch([],[],[],CAM,Cam);
+[RunOpt,CAM,Cam]=VerSwitch([],'blas',[],CAM,Cam);
 
 pw0=pwd;cd(MexTarget(Hom));
 if exist('fe_caseg','file')~=2
@@ -542,7 +542,7 @@ elseif comstR(Cam,'latex')
  fprintf('Running latex manual in %s',pwd);
  st=fullfile(pwd,'..','..','tex');
  if exist(fullfile(st,'macros_tex.tex'),'file')
-  !cp -v ../../tex/macros*.tex .
+  system('cp -v ../../tex/macros*.tex .');
  end
  if ~RunOpt.color
   st=sprintf('%s manual',getpref('OpenFEM','LatexFcn','!pdflatex'));
@@ -706,6 +706,11 @@ if ~i1;
 end
 if i1; st=[' -g ' strrep(st,' -O ',' ')];end
 st=OmpSwitch(Cam,st);
+if exist('OCTAVE_VERSION','builtin')
+ st=regexprep(st,'-L"[^"]*"\s*-lmwblas','-lblas -llapack');
+ st=[st ' -DOFOMP -I../src -DOCTAVE_MEX_FILE -DmxGetDoubles=mxGetPr'];
+ setenv('CFLAGS','-O2 -fPIC -std=gnu89 -DOCTAVE_MEX_FILE -DmxGetDoubles=mxGetPr -Wno-implicit-function-declaration -Wno-implicit-int');
+end
 RunOpt.MexSwitch=st;
 
 

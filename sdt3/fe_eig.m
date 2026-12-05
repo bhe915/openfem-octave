@@ -415,12 +415,12 @@ elseif any([3 4 5 6]==opt(1))
 
 %sta =randn('state');randn('state',0) 
 if opt(4)>0 disp(sprintf(' IRA/Sorensen solver with %i DOFs',size(m,1)));end 
-opts=struct('issym',0,'isreal',1,'tol',min(opt(5)*1e-6,eps/2), ...
-      'maxit',opt(2)*2,'p',opt(2)*2,'disp',0); 
+opts=struct('issym',0,'isreal',1,'tol',max(opt(5)*1e-6,1e-11), ...
+      'maxit',max(opt(2)*20,300),'p',min(size(k,1),max(opt(2)*2,20)),'v0',ones(size(k,1),1),'disp',0); 
 %opts.v0=rand(size(k,1),1); 
 
 afun=str2func('arp_eig'); 
-[cmode,d]=eigs(afun,size(k,1),opt(2),'lm',opts,m,kd); 
+[cmode,d]=eigs(@(x) afun(x,m,kd),size(k,1),opt(2),'lm',opts); 
 
 if ~isreal(cmode) || ~isreal(d)
  r1=[real(cmode) imag(cmode)];r1=r1(:,find(sum(abs(r1))));

@@ -720,7 +720,7 @@ elseif comstr(Cam,'elt') [CAM,Cam]=comstr(CAM,4);
 elseif comstr(Cam,'line') [CAM,Cam]=comstr(CAM,5);
 
  comgui('@Initialization of line plot');drawnow;
- if IIgui(6,8)==0 error('feplot InitElt: no current structure');
+ if IIgui(6,8)==0||~ishandle(IIgui(6,8)); error('feplot InitElt: no current structure');
  else us=get(IIgui(6,8),'userdata'); end
  elt=get(us(4),'userdata');node=get(us(3),'userdata');
  LD2 = feutil(['Getline' CAM],node,elt); set(us(6),'userdata',LD2);

@@ -2213,7 +2213,7 @@ if nargin>1
   out=list;
   if isempty(list);Edit=struct;st2=CAM;
   else; 
-      [Edit,st,st2]=cingui('paramedit',list,{RunOpt.RO,CAM(length(tag)+1:end)});
+      if exist('cingui','file'); [Edit,st,st2]=cingui('paramedit',list,{RunOpt.RO,CAM(length(tag)+1:end)}); else; Edit=struct; st2=CAM(length(tag)+1:end); end
   end
   if comstr(CAM,'eval')&&~strcmpi(tag,CAM);
     % fe_curve('testEval -id1 sin(t)',linspace(0,pi,10))

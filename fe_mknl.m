@@ -471,7 +471,7 @@ else
  elseif iscell(Case.MatGraph)
   error('Init failed with\n%s',sprintf('  %s\n',Case.MatGraph{:}));
  end
- k=Case.MatGraph; of_mk( 'fillvalue', k, 0 );
+ k=spfun(@(x) 1,Case.MatGraph); of_mk( 'fillvalue', k, 0 );
  OutType='mat';
 
 end
